@@ -1,0 +1,32 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: hybrid-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: hybrid-app
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      APP_ENV: docker
+      REST_ADDR: ":8080"
+      GRPC_ADDR: ":50051"
+      MONGO_URI: "mongodb://mongo:27017"
+      MONGO_DB: "appdb"
+    ports:
+      - "8080:8080"
+      - "50051:50051"
+
+volumes:
+  mongo_data:
